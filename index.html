@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blobby</title>
+<meta name="description" content="Paste a URL and launch it in a blob tab.">
+<meta name="theme-color" content="#09070f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3c15 0 27 9 28 23 1 16-11 34-28 35C15 62 3 47 4 30 5 15 17 3 32 3z' fill='%23a78bfa'/%3E%3Ccircle cx='23' cy='30' r='4' fill='%23120b20'/%3E%3Ccircle cx='41' cy='30' r='4' fill='%23120b20'/%3E%3Cpath d='M24 43c5 4 11 4 16 0' stroke='%23120b20' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#09070f;
+  --text:#ecf3f7;
+  --muted:#93a4b0;
+  --dim:#66757f;
+  --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.15);
+  --lime:#a78bfa;
+  --cyan:#c084fc;
+  --red:#ff8f8f;
+  --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+[hidden]{display:none!important}
+body{
+  font-family:var(--sans);color:var(--text);
+  background:
+    radial-gradient(900px 520px at 12% -12%,rgba(167,139,250,.12),transparent 62%),
+    radial-gradient(820px 520px at 92% -6%,rgba(192,132,252,.10),transparent 62%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,#000 20%,transparent 85%);
+  mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,#000 20%,transparent 85%);
+}
+.shell{position:relative;z-index:1;width:min(900px,100%);min-height:100vh;min-height:100svh;margin:0 auto;padding:22px;display:flex;flex-direction:column;gap:18px}
+.grad{background:linear-gradient(92deg,var(--lime),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+svg{display:block}
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 2px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:42px;height:42px;flex:none;filter:drop-shadow(0 0 16px rgba(167,139,250,.3))}
+.wordmark{display:flex;flex-direction:column;line-height:1}
+.wordmark b{display:flex;gap:0;font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.14em}
+/* stage */
+.stage{
+  margin:auto 0;padding:clamp(26px,5vw,54px);
+  border:1px solid var(--line);border-radius:26px;
+  background:
+    radial-gradient(110% 130% at 50% -30%,rgba(167,139,250,.12),transparent 56%),
+    radial-gradient(80% 130% at 95% 110%,rgba(192,132,252,.08),transparent 60%),
+    rgba(255,255,255,.014);
+  box-shadow:0 40px 120px -60px rgba(0,0,0,.9);
+}
+h1{font-size:clamp(2rem,5.4vw,3.3rem);line-height:1.05;letter-spacing:-.04em;margin:18px 0 12px;font-weight:750}
+.lede{margin:0 0 26px;color:var(--muted);font-size:14.5px;line-height:1.6;max-width:46ch}
+.mono{font-family:var(--mono);font-size:.9em;color:var(--lime);background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.20);border-radius:5px;padding:.08em .34em}
+/* url form */
+.url-row{display:flex;align-items:stretch;gap:10px}
+.field{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.field svg{position:absolute;left:15px;width:17px;height:17px;color:var(--dim);pointer-events:none}
+.field input{
+  font:inherit;font-size:15px;width:100%;height:54px;color:var(--text);
+  background:#0c1015;border:1px solid var(--line-strong);border-radius:13px;
+  padding:0 15px 0 42px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.field input::placeholder{color:#5c6c76}
+.field input:focus{border-color:rgba(167,139,250,.55);box-shadow:0 0 0 3px rgba(167,139,250,.14)}
+.btn{
+  appearance:none;font:inherit;font-size:14px;font-weight:650;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:13px;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);
+  color:var(--text);padding:0 18px;height:54px;white-space:nowrap;text-decoration:none;
+  transition:filter .15s,transform .15s,background .15s,border-color .15s;
+}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.primary{
+  background:linear-gradient(180deg,#c4b5fd,#a78bfa);border-color:rgba(167,139,250,.55);color:#160d28;
+  box-shadow:0 12px 34px -14px rgba(167,139,250,.75);padding:0 22px;
+}
+.btn.primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn.sm{height:36px;font-size:12px;padding:0 12px;border-radius:10px;color:var(--muted)}
+.btn.sm:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.url-hint{margin:9px 2px 0;min-height:17px;font-size:12px;color:var(--dim);line-height:1.4}
+.url-hint.err{color:var(--red)}
+/* footer */
+footer{margin-top:auto;padding:16px 2px 6px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+.made b{color:#cdd9df;font-weight:600}
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:22px;z-index:20;max-width:92vw;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:#15101f;border:1px solid rgba(167,139,250,.35);color:#f1ecff;
+  border-radius:12px;padding:10px 15px;font-size:12.5px;
+  box-shadow:0 18px 50px rgba(0,0,0,.55);transition:opacity .18s,transform .18s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.warn{border-color:rgba(255,143,143,.45)}
+@media (max-width:600px){
+  .shell{padding:16px;gap:14px}
+  .stage{padding:24px 18px;border-radius:20px}
+  .url-row{flex-direction:column}
+  .btn.primary{width:100%}
+  footer{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#c084fc"/>
+        </linearGradient></defs>
+        <path d="M32 3c15 0 27 9 28 23 1 16-11 34-28 35C15 62 3 47 4 30 5 15 17 3 32 3z" fill="url(#mg)"/>
+        <circle cx="23" cy="30" r="4" fill="#120b20"/>
+        <circle cx="41" cy="30" r="4" fill="#120b20"/>
+        <path d="M24 43c5 4 11 4 16 0" stroke="#120b20" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="wordmark">
+        <b>BLO<span class="grad">BBY</span></b>
+      </div>
+    </div>
+  </header>
+
+  <section class="stage">
+    <h1>Paste a link.<br><span class="grad">Open in a blob tab.</span></h1>
+    <p class="lede">The launcher opens as a local <code class="mono">blob:</code> tab, then loads your link inside it. Some sites block embedding.</p>
+
+    <form id="urlForm" novalidate autocomplete="off">
+      <div class="url-row">
+        <label class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.4 2.4a5 5 0 0 0 7.1 7.1L13 19.1"/></svg>
+          <input id="urlInput" type="text" inputmode="url" placeholder="https://example.com" aria-label="URL to launch" spellcheck="false">
+        </label>
+        <button class="btn primary" type="submit">
+          Launch
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+        </button>
+      </div>
+      <p class="url-hint" id="urlHint">Enter an http:// or https:// link. Some sites block embedding.</p>
+    </form>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+const $ = (sel) => document.querySelector(sel);
+const urlForm = $('#urlForm');
+const urlInput = $('#urlInput');
+const urlHint = $('#urlHint');
+const toastEl = $('#toast');
+let toastTimer = 0;
+
+function toast(msg, warn) {
+  toastEl.textContent = msg;
+  toastEl.className = 'toast show' + (warn ? ' warn' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 2800);
+}
+
+function openHref(href) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function createLinkBlob(href) {
+  const escapedHref = href.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+  const html = '<!doctype html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Blobby</title><style>' +
+    'html,body{width:100%;height:100%;margin:0}iframe{display:block;width:100%;height:100%;border:0}' +
+    '</style></head><body><iframe title="Launched link" src="' + escapedHref +
+    '" allow="fullscreen; autoplay; encrypted-media"></iframe></body></html>';
+  return URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+}
+
+function normalizeUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value || /\s/.test(value)) return null;
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : 'https://' + value;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!url.hostname) return null;
+    const host = url.hostname;
+    if (!/^[a-z0-9.-]+$/i.test(host) && !/^\[[0-9a-f:]+\]$/i.test(host)) return null;
+    return url.href;
+  } catch (e) {
+    return null;
+  }
+}
+
+urlForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const url = normalizeUrl(urlInput.value);
+  if (!url) {
+    urlHint.textContent = 'That does not look like a valid link. Try example.com or https://…';
+    urlHint.classList.add('err');
+    urlInput.focus();
+    return;
+  }
+  urlHint.textContent = 'Enter an http:// or https:// link. Some sites block embedding.';
+  urlHint.classList.remove('err');
+  const blobHref = createLinkBlob(url);
+  openHref(blobHref);
+  const shown = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  toast('Opening ' + shown + ' in a blob tab');
+});
+urlInput.addEventListener('input', () => urlHint.classList.remove('err'));
+})();
+</script>
+</body>
+</html>
